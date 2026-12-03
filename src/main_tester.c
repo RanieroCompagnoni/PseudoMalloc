@@ -2,13 +2,13 @@
 #include <string.h>
 #include "pseudo_malloc.h"
 
-#define MAX_NUMBER_NODES 512
 int main(void) {
-    printf("=== TESTER PSEUDOMALLOC ===\n");
+    printf("============== TESTER PSEUDOMALLOC ==============\n");
 
+    printf("==============Inizializzazione pseudomalloc==============");
     pseudomalloc_init();
 
-    printf("\n=====Caso limite PAGE_SIZE/4=====\n");
+    printf("\n==============Caso limite PAGE_SIZE/4==============\n");
 
     //test 1023 byte -> BuddyAllocator
     char * p1 = (char*)pseudomalloc(1023);
@@ -30,7 +30,8 @@ int main(void) {
     printf("Allocati 1023 e 1024 byte correttamente\n\n");
 
     //test allocazione albero completo con buddy (1MB e 8 livelli -> 2^8 = 256 nodi)
-    char* nodi[MAX_NUMBER_NODES];
+    int total_nodes = (1 << NUM_LEVELS);
+    char** nodi = malloc((size_t)total_nodes * sizeof(char*));
     for(int i=0; i<256; i++){
         nodi[i] = (char*)pseudomalloc(500); //richiesta piccola entra in una singola foglia -> buddy
         if(nodi[i]==NULL){

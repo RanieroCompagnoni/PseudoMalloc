@@ -49,14 +49,14 @@ void BuddyAllocator_init(BuddyAllocator* alloc,int num_levels,size_t memory_size
 
   alloc->min_bucket_size = alloc->memory_size >> num_levels;
 
-  #ifdef _VERBOSE_
-    printf("BUDDY ALLOCATOR INIZIALIZZATO\n");
-    printf(" |- Livelli:             %d\n", num_levels);
-    printf(" |- Nodi totali:         %d\n", total_nodes);
-    printf(" |- Dimensione bitmap:   %zu byte (all'inizio del buffer)\n", bitmap_bytes);
-    printf(" |- Memoria utente:      %zu byte (all'indirizzo %p)\n", alloc->memory_size, (void*)alloc->memory);
-    printf(" |- Min bucket size:     %zu byte\n", alloc->min_bucket_size);
-  #endif
+  
+  printf("BUDDY ALLOCATOR INIZIALIZZATO\n");
+  printf(" |- Livelli:             %d\n", num_levels);
+  printf(" |- Nodi totali:         %d\n", total_nodes);
+  printf(" |- Dimensione bitmap:   %zu byte (all'inizio del buffer)\n", bitmap_bytes);
+  printf(" |- Memoria utente:      %zu byte (all'indirizzo %p)\n", alloc->memory_size, (void*)alloc->memory);
+  printf(" |- Min bucket size:     %zu byte\n", alloc->min_bucket_size);
+ 
 }
 
 int find_free_node(BuddyAllocator* alloc, int node, int current_level, int target_level) {
@@ -82,7 +82,7 @@ int find_free_node(BuddyAllocator* alloc, int node, int current_level, int targe
   int right_child = node * 2 + 1;
 
   //i figli sono entrambi a 0 , il padre era completamente allocato
-  if(BitMap_bit(&alloc->bitmap, left_child) == 0 && BitMap_bit(&alloc->bitmap, right_child==0)){
+  if(BitMap_bit(&alloc->bitmap, left_child) == 0 && BitMap_bit(&alloc->bitmap, right_child) == 0){
     return -1;
   }
 
