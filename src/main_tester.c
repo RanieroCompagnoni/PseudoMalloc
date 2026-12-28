@@ -96,11 +96,7 @@ int main(void) {
     } else {
         printf(" -> Allocazione Fallita\n");
     }
-
-    pseudofree(p1);
-    pseudofree(p2);
     
-
     void * mixed[50];
     printf("==============Test Allocazione mista==============\n\n");
     for(int i=0; i < 50; i++){
