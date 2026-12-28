@@ -8,3 +8,5 @@ This is a malloc replacement
      that manages 1 MB of memory for these small allocations.
 
    - for large request (>=1/4 of the page size) uses a mmap.
+
+   To run just write make run in the terminal.
