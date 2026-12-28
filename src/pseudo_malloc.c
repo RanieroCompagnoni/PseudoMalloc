@@ -19,6 +19,10 @@ void pseudomalloc_init(void) {
     size_t bitmap_bytes = BitMap_getBytes(total_nodes + 1);
     memory_pool = (char*)mmap(NULL,TOTAL_SIZE + bitmap_bytes ,PROT_READ | PROT_WRITE,MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     
+    if (memory_pool== MAP_FAILED){
+        printf("Errore mmap pool di memoria \n\n");
+        return;
+    }
     BuddyAllocator_init(&alloc, NUM_LEVELS, TOTAL_SIZE, memory_pool);
 }
 
@@ -43,7 +47,7 @@ void* pseudomalloc(size_t size) {
     }
 
     *((size_t*)ptr) = total_size;
-    return (void*)(ptr + sizeof(size_t));;
+    return (void*)(ptr + sizeof(size_t));
 }
 void pseudofree(void* ptr){
     if(ptr==NULL){
@@ -55,7 +59,7 @@ void pseudofree(void* ptr){
         BuddyAllocator_free(&alloc, ptr);
     }else{//zona grande gestita con mmap
         char* real_ptr = (char*)ptr - sizeof(size_t);
-        size_t size_ptr = *(size_t*)ptr;
-        munmap((char*)ptr, size_ptr);
+        size_t total_size = *(size_t*)real_ptr;
+        munmap(real_ptr, total_size);
     }
 }

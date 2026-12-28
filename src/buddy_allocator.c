@@ -127,12 +127,12 @@ void* BuddyAllocator_malloc(BuddyAllocator* alloc, size_t size){
   }
 
 
-  int level = levelIdx(free_idx);
-  int offset = startIdx(free_idx);
-  size_t bucket_size = alloc->memory_size >> level;
-  char* block_ptr = alloc->memory + (offset * bucket_size);
-  *((int*)block_ptr) = free_idx;
-  return (void*)(block_ptr + sizeof(int));
+  int level = levelIdx(free_idx);     //ricavo livello dall'indice
+  int offset = startIdx(free_idx);      //ricavo offset del nodo rispetto in quel livello
+  size_t bucket_size = alloc->memory_size >> level;       //calcolo grandezza blocco a quel livello
+  char* block_ptr = alloc->memory + (offset * bucket_size);   //trovo l'indirizzo del blocco che mi interessa saltando tutti gli altri nodi a quel livello
+  *((int*)block_ptr) = free_idx;    //salvo nei primi sizeof(int) dell'indirizzo il free_idx , per usarlo come header e usarlo dopo nella free
+  return (void*)(block_ptr + sizeof(int));    //ritorno l'indirizzo del blocco di memoria saltando l'header
 }
 
 // releases allocated memory
