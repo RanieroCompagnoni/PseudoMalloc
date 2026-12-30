@@ -1,5 +1,4 @@
 #include <assert.h>
-#include <math.h> // for floor and log2
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -8,7 +7,11 @@
 
 // these are trivial helpers to support you in case you want
 // to do a bitmap implementation
-int levelIdx(size_t idx) { return (int)floor(log2(idx)); };
+int levelIdx(size_t idx) {
+  int level = 0;
+  while(idx>>=1) level++;
+  return level;
+};
 
 int buddyIdx(int idx) {
   if (idx & 0x1) {
@@ -28,13 +31,15 @@ int BuddyAllocator_calcSize(int num_levels) {
   return BitMap_getBytes(total_nodes);
 }
 
+//inizializza pool di memoria [memoria_buddy | bitmap]
 void BuddyAllocator_init(BuddyAllocator* alloc,int num_levels,size_t memory_size, char* memory){
   assert(num_levels <= MAX_LEVELS && "Numero di livelli non valido");
 
   int total_nodes = (1 << (num_levels+1)) - 1;
   size_t bitmap_bytes = BitMap_getBytes(total_nodes);
 
-  BitMap_init(&alloc->bitmap, total_nodes, (uint8_t*) memory);
+  //uso total_nodes + 1 perchè conto i nodi da 1 , quindi il bit 0 della bitmap non è usato
+  BitMap_init(&alloc->bitmap, total_nodes + 1, (uint8_t*) memory + memory_size);
 
   //azzero tutti i nodi della bitmap (tutti liberi)
   for (int i = 1; i <= total_nodes; ++i) {
@@ -42,11 +47,13 @@ void BuddyAllocator_init(BuddyAllocator* alloc,int num_levels,size_t memory_size
   }
 
   alloc->num_levels = num_levels;
-  //memoria totalia (albero + bitmap)
-  alloc->memory = memory + bitmap_bytes;
-  //memoria per albero (esattamente una potenza di 2)
-  alloc->memory_size = memory_size - bitmap_bytes;
+  
+  //inizio della memoria
+  alloc->memory = memory;
+  //memoria per albero (per blocchi da allocare NO bitmap) (esattamente una potenza di 2)
+  alloc->memory_size = memory_size;
 
+  //dimensione di una foglia
   alloc->min_bucket_size = alloc->memory_size >> num_levels;
 
   
@@ -96,13 +103,13 @@ int find_free_node(BuddyAllocator* alloc, int node, int current_level, int targe
 }
 
 void* BuddyAllocator_malloc(BuddyAllocator* alloc, size_t size){
-  if(size==0 || size>alloc->memory_size){
+  if(size==0 || size > alloc->memory_size - HEADER_SIZE){
     printf("Dimensione non allocabile\n");
     return NULL;
   }
 
   //aggiungo spazio per un header , mi servirà per la free e per ritrovare il nodo nella bitmap
-  int real_size = size + sizeof(int);
+  size_t real_size = size + HEADER_SIZE;
 
   /*partendo dalle foglie e risalendo cerco il livello con 
   blocchi sufficientementi grandi per allocare real size*/ 
@@ -132,7 +139,7 @@ void* BuddyAllocator_malloc(BuddyAllocator* alloc, size_t size){
   size_t bucket_size = alloc->memory_size >> level;       //calcolo grandezza blocco a quel livello
   char* block_ptr = alloc->memory + (offset * bucket_size);   //trovo l'indirizzo del blocco che mi interessa saltando tutti gli altri nodi a quel livello
   *((int*)block_ptr) = free_idx;    //salvo nei primi sizeof(int) dell'indirizzo il free_idx , per usarlo come header e usarlo dopo nella free
-  return (void*)(block_ptr + sizeof(int));    //ritorno l'indirizzo del blocco di memoria saltando l'header
+  return (void*)(block_ptr + HEADER_SIZE);    //ritorno l'indirizzo del blocco di memoria saltando l'header
 }
 
 // releases allocated memory
@@ -146,8 +153,19 @@ void BuddyAllocator_free(BuddyAllocator *alloc, void *mem){
   }
 
   char* char_mem = (char*)mem;
-  int* header = (int*)(char_mem - sizeof(int));
+  int* header = (int*)(char_mem - HEADER_SIZE);
   int idx = *header;
+
+  if(idx < 1 || idx >= alloc->bitmap.num_bits || BitMap_bit(&alloc->bitmap,idx)==0){
+    printf("ERRORE nella free\n");
+    return;
+  }
+
+  char* inizio = alloc->memory + startIdx(idx) * (alloc->memory_size >> levelIdx(idx));
+  if(inizio != char_mem - HEADER_SIZE){
+    printf("ERRORE puntatore non valido\n");
+    return;
+  }
 
   BitMap_setBit(&alloc->bitmap, idx, 0);
 

@@ -1,8 +1,10 @@
 #pragma once
 
 #define MAX_LEVELS 16
+#define HEADER_SIZE 16
 
 #include "bit_map.h"
+#include <stddef.h>
 
 typedef struct  {
   BitMap bitmap; //mappa dei bit liberi / occupati

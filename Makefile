@@ -6,7 +6,7 @@ TARGET  := tester
 
 all:	$(TARGET)
 
-$(TARGET):	$(SRCS)	
+$(TARGET):	$(SRCS)	$(wildcard include/*.h)
 			$(CC) $(CFLAGS) $(SRCS)	-o	$@
 
 run: $(TARGET)

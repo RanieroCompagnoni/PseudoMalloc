@@ -1,12 +1,16 @@
 #include <assert.h>
 #include "bit_map.h"
 
+//funzioni per la bitmap , dove ogni bit rappresenta un nodo dell'albero
+// 0 = libero, 1 = occupato
+
 // returns the number of bytes to store bits booleans
 int BitMap_getBytes(int bits){
   return bits/8 + ((bits%8)!=0);
 }
 
 // initializes a bitmap on an external array
+//verrà inizializzato su un buffer creato appositamente dal chiamante
 void BitMap_init(BitMap* bit_map, int num_bits, uint8_t* buffer){
   bit_map->buffer=buffer;
   bit_map->num_bits=num_bits;

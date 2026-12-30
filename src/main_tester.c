@@ -2,11 +2,48 @@
 #include <string.h>
 #include "pseudo_malloc.h"
 
+#define NUM_BLOCCHI 1024
+#define SLOT 400
+
+//alloca e libera blocchi di dimensione casuale in ordine casuale 
+int test_dimensioni_diverse(){
+    unsigned char *p[SLOT] = {0};
+    size_t len[SLOT];
+
+    srand(1);
+
+    for(int i=0; i<200000; i++){
+        int k = rand()%SLOT;
+        if(p[k]==NULL){
+            len[k] = 1 + rand() % 1023;
+            p[k] = pseudomalloc(len[k]);
+            if(p[k]==NULL) return 0;
+            memset(p[k], k%256, len[k]);
+        }else{
+            //controllo che non si siano sovrascritti
+            for(size_t j=0; j<len[k];j++){
+                if(p[k][j] != k%256){
+                    printf("ERRORE: blocco %d corrotto al byte %zu (operazione %d)\n",k,j,i);
+                    return 0;
+                }
+            }
+            pseudofree(p[k]);
+            p[k]=NULL;
+        }
+    }
+    for (int k=0; k< SLOT; k++) pseudofree(p[k]);
+    return 1;
+}
+
 int main(void) {
     printf("============== TESTER PSEUDOMALLOC ==============\n\n");
 
     printf("==============Inizializzazione pseudomalloc==============\n");
     pseudomalloc_init();
+
+    printf("\n==============Test dimensioni diverse==============\n");
+    if(!test_dimensioni_diverse()) return 1;
+    printf("Nessun blocco corrotto\n");
 
     printf("\n==============Test caso limite allocazione (PAGE_SIZE/4) bytes==============\n");
 
@@ -19,7 +56,7 @@ int main(void) {
     memset(p1,1, 1023);
     printf("-> 1023 byte allocati con buddy all'indirizzo %p | primo byte : %u | ultimo byte : %u\n\n",(void*)p1, (unsigned char)p1[0], (unsigned char)p1[1022]);
 
-    char * p2 = (char*)pseudomalloc(1023);
+    char * p2 = (char*)pseudomalloc(1024);
     //test 1024 byte -> mmap
     if(p2==NULL){
         printf("Errore di Allocazione per 1024 byte; mmap = %p\n",(void*)p2);
@@ -32,19 +69,20 @@ int main(void) {
     pseudofree(p2);
     printf("Allocazioni 1023 e 1024 byte eseguite correttamente\n\n");
 
-    //test allocazione albero completo con buddy (1MB e 8 livelli -> 2^9 - 1 = 511 nodi)
+    //test allocazione albero completo con buddy (1MB e 15 livelli )
+    //blocchi da 500 bytes + HEADER = 516 BYTEs in un 1MB ce ne stanno 1024
     printf("==============Test allocazione di tutti i nodi dell'albero==============\n");
     int total_nodes = (1 << (NUM_LEVELS+1)) - 1;
     char** nodi = malloc((size_t)total_nodes * sizeof(char*));
-    for(int i=0; i<256; i++){
-        nodi[i] = (char*)pseudomalloc(500); //richiesta piccola entra in una singola foglia -> buddy
+    for(int i=0; i<NUM_BLOCCHI; i++){
+        nodi[i] = (char*)pseudomalloc(500);
         if(nodi[i]==NULL){
-            printf("Allocazione singola foglia fallita all'indice: %d\n\n",i);
+            printf("Allocazione sblocco fallita all'indice: %d\n\n",i);
             return 1;
         }
         memset(nodi[i],i,500);
         //stampa di byte significativi di alcuni nodi per verifica 
-        if(i==0 || i==1 || i==128 || i==255) {
+        if(i==0 || i==1 || i==NUM_BLOCCHI/2 || i==NUM_BLOCCHI-1) {
             for(int j=0; j<500; j++){
                 if(j==0 || j==1 || j==250 || j==499){
                     printf("Blocco[%d] -> addr: %p | byte[%d]: %u\n",i,(void*)nodi[i],j,(unsigned char)nodi[i][j]);
@@ -52,7 +90,7 @@ int main(void) {
             }
         }
     }
-    printf("==============Allocati 256 blocchi correttamente==============\n");
+    printf("==============Allocati %d blocchi correttamente==============\n",NUM_BLOCCHI);
 
     //ora l'albero è completamente pieno qualsiasi altro allocazione è impossibile
     void* overflow = pseudomalloc(100);
@@ -62,7 +100,7 @@ int main(void) {
     }
 
     //test per vedere se ci sono stati errori di ripetizione nell'allocazione 
-    for(int i=0; i<256; i++){
+    for(int i=0; i<NUM_BLOCCHI; i++){
         unsigned char expected = (unsigned char) i;
         for(int j=0; j<500; j++){
             unsigned char actual = (unsigned char) nodi[i][j];
@@ -74,9 +112,11 @@ int main(void) {
     }
 
     //free tutti i nodi
-    for(int i=0; i<256; i++){
+    for(int i=0; i<NUM_BLOCCHI; i++){
         pseudofree(nodi[i]);
     }
+
+    free(nodi);
 
     
     printf("\n=====Richiesta 100 byte (buddy_allocator)=====\n");
@@ -110,6 +150,7 @@ int main(void) {
         mixed[i]=pseudomalloc(sz);
         if(mixed[i]==NULL){
             printf("Errore nell'allocazione mista , all'indice %d con size = %zu\n\n",i,sz);
+            return 1;
         }
         memset(mixed[i],i,sz);
 

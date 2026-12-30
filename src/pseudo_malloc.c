@@ -38,16 +38,18 @@ void* pseudomalloc(size_t size) {
 
     //richesta grande --> direttamente con mmap
 
-    size_t total_size = size + sizeof(size_t);
+    if(size > SIZE_MAX - HEADER_SIZE) return NULL;
+    size_t total_size = size + HEADER_SIZE;
     char* ptr = (char*)mmap(NULL, total_size ,PROT_READ | PROT_WRITE,MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
 
     if (ptr == MAP_FAILED) {
         printf("Allocazione con mmap fallita\n");
+        memory_pool = NULL;
         return NULL;
     }
 
     *((size_t*)ptr) = total_size;
-    return (void*)(ptr + sizeof(size_t));
+    return (void*)(ptr + HEADER_SIZE);
 }
 void pseudofree(void* ptr){
     if(ptr==NULL){
@@ -58,7 +60,7 @@ void pseudofree(void* ptr){
     if((char*)ptr>=memory_pool && (char*)ptr<(memory_pool+TOTAL_SIZE)){
         BuddyAllocator_free(&alloc, ptr);
     }else{//zona grande gestita con mmap
-        char* real_ptr = (char*)ptr - sizeof(size_t);
+        char* real_ptr = (char*)ptr - HEADER_SIZE;
         size_t total_size = *(size_t*)real_ptr;
         munmap(real_ptr, total_size);
     }
