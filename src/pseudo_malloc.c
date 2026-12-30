@@ -21,6 +21,7 @@ void pseudomalloc_init(void) {
     
     if (memory_pool== MAP_FAILED){
         printf("Errore mmap pool di memoria \n\n");
+        memory_pool = NULL;
         return;
     }
     BuddyAllocator_init(&alloc, NUM_LEVELS, TOTAL_SIZE, memory_pool);
@@ -44,7 +45,6 @@ void* pseudomalloc(size_t size) {
 
     if (ptr == MAP_FAILED) {
         printf("Allocazione con mmap fallita\n");
-        memory_pool = NULL;
         return NULL;
     }
 

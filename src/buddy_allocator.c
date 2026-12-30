@@ -60,7 +60,7 @@ void BuddyAllocator_init(BuddyAllocator* alloc,int num_levels,size_t memory_size
   printf("BUDDY ALLOCATOR INIZIALIZZATO\n");
   printf(" |- Livelli:             %d\n", num_levels);
   printf(" |- Nodi totali:         %d\n", total_nodes);
-  printf(" |- Dimensione bitmap:   %zu byte (all'inizio del buffer)\n", bitmap_bytes);
+  printf(" |- Dimensione bitmap:   %zu byte (alla fine del buffer)\n", bitmap_bytes);
   printf(" |- Memoria utente:      %zu byte (all'indirizzo %p)\n", alloc->memory_size, (void*)alloc->memory);
   printf(" |- Min bucket size:     %zu byte\n", alloc->min_bucket_size);
  
@@ -103,7 +103,7 @@ int find_free_node(BuddyAllocator* alloc, int node, int current_level, int targe
 }
 
 void* BuddyAllocator_malloc(BuddyAllocator* alloc, size_t size){
-  if(size==0 || size > alloc->memory_size - HEADER_SIZE){
+  if(size==0 || size > alloc->memory_size || size + HEADER_SIZE> alloc->memory_size){
     printf("Dimensione non allocabile\n");
     return NULL;
   }
